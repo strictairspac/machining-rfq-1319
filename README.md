@@ -49,6 +49,8 @@ docker compose up --build -d
 默认 Compose 端口为 19808，健康检查为 `/healthz`。本地可运行 `python3 -m app serve --seed`。
 可用接口见 [HTTP 字段](docs/http.md)，上线与回滚规则见 [变更发布](docs/releases.md)。
 
+新版外协目录是否保留由 `/v1/effect` 对比两个发布代次：选中率以去重曝光为分母（空候选与未选中各算一次询价，同一曝光重试不重复计入），并把提升精确拆成询价员构成影响（曝光份额迁移 + 试用覆盖）与目录本身效果（重叠询价员的率差），返回提升、参与人数与曝光数。对比在单个只读事务内固定两代快照，发布切换或回滚期间不会混用两版反馈；5000 次曝光、20 个并发对比下单次耗时不超过 200 毫秒。命令行可用 `python3 -m app effect <baseline_generation> <treatment_generation>`。
+
 ## 目录结构
 
 ```text
@@ -65,6 +67,8 @@ app/                  Python 应用入口、命令和 HTTP 服务
   search.py           请求读取固定代次并分发给领域引擎
   mutations.py        在同一事务内执行领域操作和重新发布
   feedback.py        曝光与反馈登记
+  observability.py   分代指标与选中率汇总
+  effect.py          目录效果对比：构成/目录效果分解、去重计数与并发一致性
   journal.py         幂等回执和审计事件
   domain/            本业务查询、写入规则与演示数据
     contracts.py    项目约定、演示数据和可用操作

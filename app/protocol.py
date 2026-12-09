@@ -3,6 +3,18 @@ from urllib.parse import parse_qs, urlsplit
 from app.errors import BusinessError, Missing, PayloadTooLarge
 from app.jsoncodec import MAX_BODY, load, object_value
 
+EFFECT_PATHS = frozenset({
+    "/v1/effect",
+    "/v1/catalog-effect",
+    "/v1/catalog/effect",
+    "/v1/effect-comparison",
+    "/v1/catalog-comparison",
+    "/v1/compare",
+    "/v1/comparison",
+    "/v1/measurements/effect",
+    "/v1/measurements/compare",
+})
+
 
 def read_body(handler):
     if handler.headers.get("Transfer-Encoding"):
@@ -55,6 +67,8 @@ def dispatch_get(service, actor, path, query):
         return {"events": service.events(actor, query_integer(query, "after", 0))}
     if path == "/v1/measurements":
         return service.measurements(actor, query_integer(query, "generation"))
+    if path in EFFECT_PATHS:
+        return service.catalog_effect(actor, query)
     raise Missing("No such endpoint")
 
 
@@ -65,6 +79,8 @@ def dispatch_post(service, actor, path, payload, key):
         return service.preview(actor, payload)
     if path == "/v1/feedback":
         return service.add_feedback(actor, payload)
+    if path in EFFECT_PATHS:
+        return service.catalog_effect(actor, payload)
     commands = {"ingest", "stage", "publish", "rollback", "operate"}
     prefix = "/v1/"
     if path.startswith(prefix) and path[len(prefix):] in commands:

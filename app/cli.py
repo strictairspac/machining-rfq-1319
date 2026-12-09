@@ -51,6 +51,11 @@ def command_handler(args, service, actor):
         return {"events": service.events(actor, args.after)}
     if command == "measurements":
         return service.measurements(actor, args.generation)
+    if command == "effect":
+        return service.catalog_effect(actor, {
+            "baseline_generation": args.baseline,
+            "treatment_generation": args.treatment,
+        })
     body = input_file(args.input)
     if command == "search":
         return service.search(actor, body, args.observe)

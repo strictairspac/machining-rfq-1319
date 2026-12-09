@@ -30,6 +30,12 @@ def parser():
     responses.add_argument("input")
     metrics = commands.add_parser("measurements", help="Read indicators for a released version")
     metrics.add_argument("generation", type=int)
+    effect = commands.add_parser("effect",
+                                 help="Compare selection-rate lift between two catalog generations")
+    effect.add_argument("baseline", nargs="?", type=int, default=None,
+                        help="Baseline (old) generation; defaults to current release parent")
+    effect.add_argument("treatment", nargs="?", type=int, default=None,
+                        help="Treatment (new) generation; defaults to the current release")
     changes = commands.add_parser("deltas", help="Page through staged change metadata")
     changes.add_argument("--after", type=int, default=0)
     changes.add_argument("--ceiling", type=int)

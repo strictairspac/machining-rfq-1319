@@ -1,4 +1,4 @@
-from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases
+from app import deltas, effect, feedback, inventory, journal, observability, policies, release_checks, releases
 from app.access import Actor
 from app.db import Store
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
@@ -70,6 +70,22 @@ class CatalogService:
         actor.require("audit")
         with self.store.transaction() as db:
             return observability.measurements(db, generation)
+
+    def catalog_effect(self, actor, payload=None, *, baseline=None, treatment=None):
+        """Compare two catalog generations, splitting composition vs catalog effect.
+
+        The whole read runs in one SQLite transaction so a concurrent publish
+        or rollback cannot pair feedback from different generations.
+        """
+        actor.require("effect")
+        params = dict(payload) if isinstance(payload, dict) else {}
+        if baseline is not None:
+            params.setdefault("baseline_generation", baseline)
+        if treatment is not None:
+            params.setdefault("treatment_generation", treatment)
+        with self.store.transaction() as db:
+            baseline_generation, treatment_generation = effect.resolve_pair(db, params)
+            return effect.compare_effect(db, baseline_generation, treatment_generation)
 
     def add_feedback(self, actor, payload):
         actor.require("feedback")
